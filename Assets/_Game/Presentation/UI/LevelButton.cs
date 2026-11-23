@@ -65,6 +65,13 @@ namespace GoldenMend.Presentation.UI
             });
         }
 
+        /// <summary>A plain label in the normal tone, with no difficulty tab (for example "Museum" once every level is done).</summary>
+        public void BindText(string text)
+        {
+            Bind(0, Difficulty.Normal);
+            label.text = text;
+        }
+
         public void Bind(int levelNumber, Difficulty difficulty)
         {
             var tone = b.DifficultyColor(difficulty);

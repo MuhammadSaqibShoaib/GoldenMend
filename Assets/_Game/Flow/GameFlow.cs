@@ -86,7 +86,7 @@ namespace GoldenMend.Flow
             this.economy = economy;
             this.settings = settings;
 
-            home = new HomeScreen(ui) { Play = () => StartLevel(progress.NextLevel), OpenMuseum = ShowMuseum, OpenSettings = () => OpenSettings(false) };
+            home = new HomeScreen(ui) { Play = PlayFromHome, OpenMuseum = ShowMuseum, OpenSettings = () => OpenSettings(false) };
             museum = new MuseumScreen(ui) { Back = ShowHome, PlayLevel = StartLevel, OpenDetails = ShowDetails };
             details = new VesselDetails(ui) { Close = () => details.Hide() };
             hud = new GameplayHud(ui) { Pause = Pause, Hint = OnHint, Pull = OfferPull };
@@ -130,6 +130,12 @@ namespace GoldenMend.Flow
             home.Bind(economy.Coins, Level(progress.NextLevel), progress.NextLevel, progress.CompletedCount, progress.LevelCount, progress.AllComplete);
             home.Show();
             State = FlowState.Home;
+        }
+
+        void PlayFromHome()
+        {
+            if (progress.AllComplete) ShowMuseum();
+            else StartLevel(progress.NextLevel);
         }
 
         public void ShowMuseum()
@@ -332,6 +338,7 @@ namespace GoldenMend.Flow
                 var run = new RunStats(board.BenchPeak, board.PlaySeconds, board.HintsUsed, board.PullsUsed, board.ContinuesUsed, board.Moves);
                 var result = progress.Complete(current, run, best, level.Spec.Hard);
                 analytics.LevelWon(current, result.Stars, run.Seconds, result.Coins, board.HintsUsed, board.PullsUsed, board.ContinuesUsed);
+                if (result.FirstClear && progress.AllComplete) analytics.AllRestored(progress.LevelCount);
                 win.Bind(VesselArt.DisplayName(level.Spec), null, result.Stars, result.Coins, result.FirstClear, board.BenchPeak, best,
                     current + 1 < progress.LevelCount, RecordLine(run, result), level, current + 2, NextDifficulty(current));
                 hud.Hide();
@@ -473,6 +480,18 @@ namespace GoldenMend.Flow
         {
             banner.Hide();
             OpenSettings(false);
+        }
+
+        /// <summary>The win screen for the first clear of the last level: the museum is complete.</summary>
+        public void PreviewFinale()
+        {
+            current = LevelCatalog.Count - 1;
+            var level = Level(current);
+            win.Bind(VesselArt.DisplayName(level.Spec), null, 3, 120, true, level.Solution.MinBenchPeak, level.Solution.MinBenchPeak, false,
+                "Time  3:05", level);
+            banner.Hide();
+            hud.Hide(true);
+            win.Show();
         }
 
         public void PreviewWin(int stars, int coins)

@@ -118,6 +118,8 @@ namespace GoldenMend.EditorTools
             flow.PreviewLevel(25);
             flow.PreviewWin(stars: 3, coins: 60);
             Capture("8c-level-complete-next-very-hard");
+            flow.PreviewFinale();
+            Capture("8d-museum-complete");
             flow.StartLevel(3);
             flow.PreviewOffer();
             Capture("9-hint-offer");

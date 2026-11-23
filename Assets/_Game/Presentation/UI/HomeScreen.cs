@@ -51,8 +51,11 @@ namespace GoldenMend.Presentation.UI
             preview = VesselPreview.Build(B, showcase, next, allComplete ? VesselLook.Restored : VesselLook.Teaser, Anchor.Center, Vector2.zero, new Vector2(720f, 700f));
             motion.Track(preview);
 
-            levelChip.text = allComplete ? "ALL RESTORED  ·  REPLAY ANY" : VesselArt.DisplayName(next.Spec).ToUpperInvariant();
-            levelButton.Bind(nextIndex + 1, next.Spec.Difficulty);
+            // Once every vessel is restored the main button opens the museum (replay any level from there) until new
+            // levels ship; the player's progress then simply continues at the first new one.
+            levelChip.text = allComplete ? "ALL RESTORED  ·  NEW VESSELS SOON" : VesselArt.DisplayName(next.Spec).ToUpperInvariant();
+            if (allComplete) levelButton.BindText("Museum");
+            else levelButton.Bind(nextIndex + 1, next.Spec.Difficulty);
         }
 
         protected override void OnShow() => motion.Restart();

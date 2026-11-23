@@ -102,6 +102,9 @@ namespace GoldenMend.Meta
             sink.Design($"booster:continue:{LevelId(index)}", 0f);
         }
 
+        /// <summary>The player has restored every vessel in the game: the end of the content shipped so far.</summary>
+        public void AllRestored(int levelCount) => sink.Design("progress:all_restored", levelCount);
+
         public void InterstitialShown(int index) => sink.Design($"ad:interstitial:{LevelId(index)}", 0f);
 
         public void ConsentChosen(bool personalized) => sink.Design(personalized ? "privacy:ads:personalized" : "privacy:ads:general", 0f);

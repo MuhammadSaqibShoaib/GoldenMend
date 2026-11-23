@@ -120,6 +120,7 @@ namespace GoldenMend.Presentation.UI
         public Action Home;
 
         readonly RectTransform content;
+        readonly Text title;
         readonly RectTransform stars;
         int earnedStars;
         readonly RectTransform showcase;
@@ -138,7 +139,7 @@ namespace GoldenMend.Presentation.UI
 
             content = B.Node("Content", Root, Anchor.Fill, Vector2.zero, Vector2.zero);
             B.Image("Glow", content, UiSkin.Glow, UiBuilder.WithAlpha(Color.white, 0.75f), Anchor.Top, new Vector2(0f, -40f), new Vector2(1400f, 1400f));
-            var title = B.Text("Title", content, "Restored!", T.DisplayFont, 150, T.Title, TextAnchor.MiddleCenter, Anchor.Top, new Vector2(0f, -100f), new Vector2(1060f, 200f));
+            title = B.Text("Title", content, "Restored!", T.DisplayFont, 150, T.Title, TextAnchor.MiddleCenter, Anchor.Top, new Vector2(0f, -100f), new Vector2(1060f, 200f));
             UiBuilder.Lip(title, T.TitleLip, 8f);
             stars = B.Node("Stars", content, Anchor.Top, new Vector2(0f, -330f), new Vector2(600f, 200f));
             showcase = B.Node("Vessel", content, Anchor.Top, new Vector2(0f, -540f), new Vector2(760f, 500f));
@@ -169,7 +170,12 @@ namespace GoldenMend.Presentation.UI
             preview = level != null ? VesselPreview.Build(B, showcase, level, VesselLook.Restored, Anchor.Center, Vector2.zero, new Vector2(720f, 460f)) : null;
 
             string piece = byline != null ? $"{vesselName} by {byline.Split(',')[0]}" : vesselName;
-            subtitle.text = firstClear ? $"{piece} joins your museum" : $"{piece}, restored once more";
+            // The first clear of the last vessel completes the museum: say so, and that more are coming.
+            bool finale = firstClear && !hasNext;
+            title.text = finale ? "Museum complete!" : "Restored!";
+            title.fontSize = finale ? 104 : 150;
+            subtitle.text = finale ? "Every vessel restored. New ones arrive soon."
+                : firstClear ? $"{piece} joins your museum" : $"{piece}, restored once more";
             reward.text = $"+{coins}";
             stats.text = $"Busiest workbench {benchPeak}  ·  best possible {bestPeak}";
             record.text = recordLine ?? "";
