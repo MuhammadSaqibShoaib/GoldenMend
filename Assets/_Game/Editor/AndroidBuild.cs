@@ -89,10 +89,81 @@ namespace GoldenMend.EditorTools
             Build(OutputPath);
         }
 
-        static void Build(string outputPath)
+        const string ReleasePath = "Builds/Android/GoldenMend.aab";
+
+        /// <summary>Google Play's target API requirement for new apps and updates (Android 16).</summary>
+        const int PlayTargetApi = 36;
+
+        /// <summary>
+        /// The Google Play release: an Android App Bundle signed with your upload key, a new version code, public native
+        /// symbols for Play Console crash reports, and checks that no test switch is left on. The key never enters the
+        /// project: it is read from environment variables and cleared from the player settings after the build.
+        ///   GM_KEYSTORE        path to the upload keystore (.jks), kept outside the repository
+        ///   GM_KEYSTORE_PASS   keystore password
+        ///   GM_KEY_ALIAS       key alias (default "upload")
+        ///   GM_KEY_PASS        key password (default: the keystore password)
+        /// </summary>
+        [MenuItem("Golden Mend/Build Release AAB (Google Play)")]
+        public static void BuildReleaseAab()
+        {
+            string keystore = Environment.GetEnvironmentVariable("GM_KEYSTORE");
+            string storePass = Environment.GetEnvironmentVariable("GM_KEYSTORE_PASS");
+            string alias = Environment.GetEnvironmentVariable("GM_KEY_ALIAS");
+            string keyPass = Environment.GetEnvironmentVariable("GM_KEY_PASS");
+            if (string.IsNullOrEmpty(alias)) alias = "upload";
+            if (string.IsNullOrEmpty(keyPass)) keyPass = storePass;
+
+            if (string.IsNullOrEmpty(keystore) || !File.Exists(keystore) || string.IsNullOrEmpty(storePass))
+            {
+                Fail("Golden Mend: release build needs GM_KEYSTORE (an existing .jks file) and GM_KEYSTORE_PASS.");
+                return;
+            }
+            if (Flow.AdIds.TestSuite)
+            {
+                Fail("Golden Mend: AdIds.TestSuite is on. Turn it off before a release build.");
+                return;
+            }
+
+            GameSceneBuilder.Build(withPaintings: true);
+            ApplyPlayerSettings();
+            AnalyticsSetup.Prepare();
+            PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)PlayTargetApi;
+            PlayerSettings.Android.bundleVersionCode += 1;
+            AssetDatabase.SaveAssets();
+
+            try
+            {
+                PlayerSettings.Android.useCustomKeystore = true;
+                PlayerSettings.Android.keystoreName = keystore;
+                PlayerSettings.Android.keystorePass = storePass;
+                PlayerSettings.Android.keyaliasName = alias;
+                PlayerSettings.Android.keyaliasPass = keyPass;
+                EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Public;
+                Debug.Log($"Golden Mend: release {PlayerSettings.bundleVersion} (version code {PlayerSettings.Android.bundleVersionCode}), target API {PlayTargetApi}");
+                Build(ReleasePath, appBundle: true);
+            }
+            finally
+            {
+                PlayerSettings.Android.useCustomKeystore = false;
+                PlayerSettings.Android.keystoreName = "";
+                PlayerSettings.Android.keystorePass = "";
+                PlayerSettings.Android.keyaliasName = "";
+                PlayerSettings.Android.keyaliasPass = "";
+                EditorUserBuildSettings.androidCreateSymbols = AndroidCreateSymbols.Disabled;
+                AssetDatabase.SaveAssets();
+            }
+        }
+
+        static void Fail(string message)
+        {
+            Debug.LogError(message);
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+        }
+
+        static void Build(string outputPath, bool appBundle = false)
         {
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
-            EditorUserBuildSettings.buildAppBundle = false;
+            EditorUserBuildSettings.buildAppBundle = appBundle;
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
 
             var options = new BuildPlayerOptions

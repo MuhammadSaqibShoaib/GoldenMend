@@ -80,3 +80,7 @@ desktop.ini
 # GameAnalytics settings hold the game secret key; created by Golden Mend > Prepare Analytics Settings
 /[Aa]ssets/[Rr]esources/GameAnalytics/Settings.asset
 /[Aa]ssets/[Rr]esources/GameAnalytics/Settings.asset.meta
+
+# Signing keys never go in the repository
+*.jks
+*.keystore
