@@ -430,7 +430,9 @@ namespace GoldenMend.Flow
                 FinishStartup();
                 return;
             }
-            country = DeviceRegion.Country();
+            string qa = QaFlag();
+            country = qa == "eu" ? "DE" : DeviceRegion.Country();
+            if (qa == "interstitial") StartCoroutine(QaInterstitial());
             if (consent.NeedsPrompt(country))
             {
                 consentPopup.Show();
@@ -438,6 +440,39 @@ namespace GoldenMend.Flow
             }
             levelPlay.Initialize(consent.Personalized(country));
             FinishStartup();
+        }
+
+        /// <summary>
+        /// Device test switches, only in development builds: launch with
+        ///   adb shell am start -n com.tenseigames.goldenmend/com.unity3d.player.UnityPlayerGameActivity -e gm_qa eu
+        /// to act as a player in Germany (consent popup), or "-e gm_qa interstitial" to show one interstitial once loaded.
+        /// </summary>
+        static string QaFlag()
+        {
+#if DEVELOPMENT_BUILD && UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var intent = activity.Call<AndroidJavaObject>("getIntent"))
+                {
+                    return intent.Call<string>("getStringExtra", "gm_qa") ?? "";
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("Golden Mend QA: " + e.Message);
+            }
+#endif
+            return "";
+        }
+
+        System.Collections.IEnumerator QaInterstitial()
+        {
+            float give = Time.realtimeSinceStartup + 60f;
+            while (!interstitials.IsReady && Time.realtimeSinceStartup < give) yield return new WaitForSecondsRealtime(1f);
+            Debug.Log($"Golden Mend QA: interstitial ready = {interstitials.IsReady}");
+            interstitials.Show(() => Debug.Log("Golden Mend QA: interstitial closed, game resumed"));
         }
 
         /// <summary>Launch is over (any privacy question answered): from now on the home screen may offer the daily gift.</summary>
@@ -556,6 +591,8 @@ namespace GoldenMend.Flow
             banner.Hide();
             OpenSettings(false);
         }
+
+        public void PreviewConsent() => consentPopup.Show();
 
         public void PreviewGift(int streakDay, bool adReady)
         {

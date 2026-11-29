@@ -298,13 +298,13 @@ namespace GoldenMend.Presentation.UI
         public ConsentPopup(UiRoot ui) : base(ui, "Ad Consent", popup: true)
         {
             card = B.Popup(Root, new Vector2(920f, 1020f), Vector2.zero, null, out var title);
-            title.text = "Ads in Golden Mend";
+            title.text = "About ads";
 
             B.Text("Body", card,
                 "Golden Mend is free and shows a few ads.\nMay our ad partners use data from this\ndevice to show ads that suit you better?",
-                T.TitleFont, 40, T.Text, TextAnchor.MiddleCenter, Anchor.Top, new Vector2(0f, -250f), new Vector2(840f, 220f));
+                T.TitleFont, 40, T.Text, TextAnchor.MiddleCenter, Anchor.Top, new Vector2(0f, -220f), new Vector2(840f, 180f));
             B.Text("Note", card, "Either way you get the same game.\nYou can change this any time in Settings.",
-                T.BodyFont, 30, T.Muted, TextAnchor.MiddleCenter, Anchor.Top, new Vector2(0f, -420f), new Vector2(800f, 90f));
+                T.BodyFont, 30, T.Muted, TextAnchor.MiddleCenter, Anchor.Top, new Vector2(0f, -400f), new Vector2(800f, 90f));
 
             B.Button("Allow", card, "Personalized ads", ButtonStyle.Confirm, Anchor.Top, new Vector2(0f, -560f), new Vector2(760f, 168f), () => Chosen?.Invoke(true));
             B.Button("Decline", card, "General ads only", ButtonStyle.Secondary, Anchor.Top, new Vector2(0f, -760f), new Vector2(760f, 168f), () => Chosen?.Invoke(false));

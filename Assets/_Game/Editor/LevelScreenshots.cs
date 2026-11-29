@@ -90,6 +90,9 @@ namespace GoldenMend.EditorTools
             flow.PreviewGift(3, adReady: true);
             Capture("1b-daily-gift");
             flow.ShowHome();
+            flow.PreviewConsent();
+            Capture("1c-ad-consent");
+            flow.ShowHome();
             flow.ShowMuseum();
             Capture("2-museum");
             flow.ShowDetails(2);

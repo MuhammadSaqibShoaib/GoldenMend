@@ -80,6 +80,16 @@ namespace GoldenMend.EditorTools
             }
         }
 
+        /// <summary>A development build for device testing: enables the gm_qa test switches (see GameFlow.QaFlag).</summary>
+        public static void BuildDevApk()
+        {
+            developmentBuild = true;
+            try { BuildApk(); }
+            finally { developmentBuild = false; }
+        }
+
+        static bool developmentBuild;
+
         [MenuItem("Golden Mend/Build Android APK")]
         public static void BuildApk()
         {
@@ -171,7 +181,7 @@ namespace GoldenMend.EditorTools
                 scenes = new[] { GameSceneBuilder.ScenePath },
                 locationPathName = outputPath,
                 target = BuildTarget.Android,
-                options = BuildOptions.None,
+                options = developmentBuild ? BuildOptions.Development : BuildOptions.None,
             };
             var report = BuildPipeline.BuildPlayer(options);
             var summary = report.summary;
