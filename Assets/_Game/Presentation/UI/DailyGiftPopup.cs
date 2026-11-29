@@ -22,6 +22,8 @@ namespace GoldenMend.Presentation.UI
         readonly Text subtitle;
         readonly Day[] days;
         readonly Button doubleButton;
+        readonly Button claimButton;
+        readonly Text claimLabel;
 
         sealed class Day
         {
@@ -51,7 +53,11 @@ namespace GoldenMend.Presentation.UI
                 days[i] = MakeDay(i, new Vector2(x, -350f), coins[i], hints[i]);
             }
 
-            B.Button("Claim", card, "Claim", ButtonStyle.Confirm, Anchor.Top, new Vector2(0f, -540f), new Vector2(640f, 170f), () => Claim?.Invoke());
+            claimButton = B.Button("Claim", card, "Claim", ButtonStyle.Confirm, Anchor.Top, new Vector2(0f, -540f), new Vector2(640f, 170f), () => Claim?.Invoke());
+            claimLabel = claimButton.GetComponentInChildren<Text>();
+            claimLabel.resizeTextForBestFit = true;
+            claimLabel.resizeTextMinSize = 30;
+            claimLabel.resizeTextMaxSize = claimLabel.fontSize;
             doubleButton = B.Button("Double", card, "x2 with an ad", ButtonStyle.Secondary, Anchor.Top, new Vector2(0f, -726f), new Vector2(640f, 130f), () => ClaimDouble?.Invoke(), T.IconPlay);
         }
 
@@ -85,25 +91,42 @@ namespace GoldenMend.Presentation.UI
         }
 
         /// <param name="streakDay">Today's streak day (1-7); earlier days of the streak show as claimed.</param>
-        public void Bind(int streakDay, bool adReady)
+        /// <param name="claimedToday">Today's gift is already taken: it shows ticked, tomorrow's card is lifted instead and
+        /// the claim button waits for tomorrow.</param>
+        public void Bind(int streakDay, bool adReady, bool claimedToday = false)
         {
+            // The card to lift: today's gift, or tomorrow's once today's is claimed (none after day 7: the streak restarts).
+            int lifted = claimedToday ? (streakDay < days.Length ? streakDay + 1 : 0) : streakDay;
             for (int i = 0; i < days.Length; i++)
             {
                 int dayNumber = i + 1;
-                bool today = dayNumber == streakDay;
-                bool claimed = dayNumber < streakDay;
-                days[i].Highlight.enabled = today;
+                bool highlight = dayNumber == lifted;
+                bool claimed = dayNumber < streakDay || (claimedToday && dayNumber == streakDay);
+                days[i].Highlight.enabled = highlight;
                 days[i].Tick.gameObject.SetActive(claimed);
                 days[i].Group.alpha = claimed ? 0.55f : 1f;
-                days[i].Root.localScale = Vector3.one * (today ? 1.08f : 1f);
-                days[i].Label.color = today ? T.Title : T.Muted;
+                days[i].Root.localScale = Vector3.one * (highlight ? 1.08f : 1f);
+                days[i].Label.color = highlight ? T.Title : T.Muted;
             }
 
-            subtitle.text = streakDay >= days.Length
-                ? "Day 7: the big one!\nYour streak starts over tomorrow."
-                : $"Day {streakDay} of {days.Length}\nCome back tomorrow for a bigger gift.";
-            doubleButton.gameObject.SetActive(adReady);
-            card.sizeDelta = new Vector2(card.sizeDelta.x, adReady ? 900f : 760f);
+            if (claimedToday)
+            {
+                subtitle.text = streakDay >= days.Length
+                    ? $"All {days.Length} days claimed!\nA new streak starts tomorrow."
+                    : $"Day {streakDay} claimed.\nCome back tomorrow for day {streakDay + 1}.";
+            }
+            else
+            {
+                subtitle.text = streakDay >= days.Length
+                    ? $"Day {days.Length}: the big one!\nYour streak starts over tomorrow."
+                    : $"Day {streakDay} of {days.Length}\nCome back tomorrow for a bigger gift.";
+            }
+
+            claimLabel.text = claimedToday ? "SEE YOU TOMORROW" : "CLAIM";
+            SetInteractable(claimButton, !claimedToday);
+            bool showDouble = adReady && !claimedToday;
+            doubleButton.gameObject.SetActive(showDouble);
+            card.sizeDelta = new Vector2(card.sizeDelta.x, showDouble ? 900f : 760f);
         }
 
         protected override void OnShow() => Ui.Pop(card);

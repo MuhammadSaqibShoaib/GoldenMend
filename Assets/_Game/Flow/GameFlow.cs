@@ -92,7 +92,7 @@ namespace GoldenMend.Flow
             this.economy = economy;
             this.settings = settings;
 
-            home = new HomeScreen(ui) { Play = PlayFromHome, OpenMuseum = ShowMuseum, OpenSettings = () => OpenSettings(false) };
+            home = new HomeScreen(ui) { Play = PlayFromHome, OpenGift = OpenGiftFromHome, OpenMuseum = ShowMuseum, OpenSettings = () => OpenSettings(false) };
             museum = new MuseumScreen(ui) { Back = ShowHome, PlayLevel = StartLevel, OpenDetails = ShowDetails };
             details = new VesselDetails(ui) { Close = () => details.Hide() };
             hud = new GameplayHud(ui) { Pause = Pause, Hint = OnHint, Pull = OfferPull };
@@ -137,6 +137,7 @@ namespace GoldenMend.Flow
             home.Bind(economy.Coins, Level(progress.NextLevel), progress.NextLevel, progress.CompletedCount, progress.LevelCount, progress.AllComplete);
             home.Show();
             State = FlowState.Home;
+            RefreshGiftButton();
             OfferGift();
         }
 
@@ -494,6 +495,23 @@ namespace GoldenMend.Flow
             giftPopup.Show();
         }
 
+        /// <summary>The home screen's gift button: today's gift if it is waiting, otherwise the streak so far.</summary>
+        void OpenGiftFromHome()
+        {
+            if (gift == null) return;
+            int today = Today;
+            bool available = gift.Available(today);
+            giftPopup.Bind(gift.StreakDay(today), available && ads.IsReady, claimedToday: !available);
+            giftPopup.Show();
+        }
+
+        void RefreshGiftButton()
+        {
+            if (gift == null) return;
+            int today = Today;
+            home.SetGift(gift.Available(today), gift.StreakDay(today));
+        }
+
         void ClaimGift(bool doubled)
         {
             int today = Today;
@@ -503,6 +521,7 @@ namespace GoldenMend.Flow
             if (reward == null) return;
             analytics.DailyGiftClaimed(day, reward.Value.Coins, reward.Value.Hints, doubled);
             feedback.Coins();
+            RefreshGiftButton();
             if (State == FlowState.Home) home.Bind(economy.Coins, Level(progress.NextLevel), progress.NextLevel, progress.CompletedCount, progress.LevelCount, progress.AllComplete);
         }
 
@@ -594,9 +613,9 @@ namespace GoldenMend.Flow
 
         public void PreviewConsent() => consentPopup.Show();
 
-        public void PreviewGift(int streakDay, bool adReady)
+        public void PreviewGift(int streakDay, bool adReady, bool claimedToday = false)
         {
-            giftPopup.Bind(streakDay, adReady);
+            giftPopup.Bind(streakDay, adReady, claimedToday);
             giftPopup.Show();
         }
 
