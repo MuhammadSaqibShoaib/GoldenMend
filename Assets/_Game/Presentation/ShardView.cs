@@ -55,8 +55,10 @@ namespace GoldenMend.Presentation
 
         public void SetSortingOrder(int order)
         {
+            // Marks keep their layering above the shard (a crack's dark line stays on its light edge).
+            int old = Renderer.sortingOrder;
             Renderer.sortingOrder = order;
-            foreach (var mark in marks) mark.sortingOrder = order + 1;
+            foreach (var mark in marks) mark.sortingOrder = order + Mathf.Max(1, mark.sortingOrder - old);
         }
 
         public bool Contains(Vector2 worldPoint)

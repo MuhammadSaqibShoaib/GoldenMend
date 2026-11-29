@@ -45,6 +45,7 @@ namespace GoldenMend.Presentation.UI
             caption = B.Text("Caption", plate, "", T.DisplayFont, 50, T.Title, TextAnchor.MiddleCenter, Anchor.Top, new Vector2(0f, -8f), new Vector2(370f, 66f));
             UiBuilder.Lip(caption, T.TitleLip, 3f);
             title = B.Text("Title", plate, "", T.BodyFont, 32, T.Text, TextAnchor.MiddleCenter, Anchor.Top, new Vector2(0f, -68f), new Vector2(370f, 44f));
+            title.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             var tipRect = B.Node("Tip", Root, Anchor.Top, new Vector2(0f, -250f), new Vector2(940f, 120f));
             tip = tipRect.gameObject.AddComponent<CanvasGroup>();
@@ -61,7 +62,15 @@ namespace GoldenMend.Presentation.UI
             string tier = UiBuilder.DifficultyName(spec.Difficulty).ToUpperInvariant();
             string tone = ColorUtility.ToHtmlStringRGB(B.DifficultyColor(spec.Difficulty));
             title.text = tier.Length > 0 ? $"<color=#{tone}>{tier}</color> · {VesselArt.DisplayName(spec)}" : VesselArt.DisplayName(spec);
+
+            // Long names with a difficulty tag ("VERY HARD · Emperor's Urn") shrink to stay on one line inside the plate.
+            title.fontSize = TitleSize;
+            float width = title.preferredWidth;
+            float room = title.rectTransform.rect.width;
+            if (width > room) title.fontSize = Mathf.Max(18, Mathf.FloorToInt(TitleSize * room / width));
         }
+
+        const int TitleSize = 32;
 
         /// <summary>Hints in stock; at zero the badge shows "+" because a tap offers more.</summary>
         public void SetHints(int count) => hintCount.text = count > 0 ? count.ToString() : "+";

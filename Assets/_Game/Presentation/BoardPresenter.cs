@@ -35,6 +35,15 @@ namespace GoldenMend.Presentation
         static readonly Color GlassColor = new Color(1f, 1f, 1f, 0.92f);
         static readonly Color GlassEdge = new Color(1f, 1f, 1f, 0.9f);
         static readonly Color FailTint = new Color(1f, 0.55f, 0.5f, 1f);
+        static readonly Color CrackColor = new Color(0.1f, 0.14f, 0.3f, 0.92f);
+        static readonly Color CrackEdge = new Color(1f, 1f, 1f, 0.75f);
+
+        /// <summary>The zigzag drawn across a cracked shard, in the shard's local units (-0.5..0.5).</summary>
+        static readonly Vector2[] CrackPath =
+        {
+            // Top right to bottom left, clear of the padlock badge in the bottom-right corner.
+            new Vector2(0.42f, 0.4f), new Vector2(0.1f, 0.08f), new Vector2(-0.06f, 0.2f), new Vector2(-0.42f, -0.36f),
+        };
 
         public event Action<GameStatus> StatusShown;
 
@@ -438,7 +447,31 @@ namespace GoldenMend.Presentation
                 openFrames[i].enabled = !locked;
                 lockIcons[i] = MakeLockIcon(view);
                 lockIcons[i].SetActive(locked);
+                if (shard.Cracked) AddCrack(view);
                 shardViews[i] = view;
+            }
+        }
+
+        /// <summary>
+        /// A dark zigzag crack with a light edge, so cracked shards (which need two placed neighbours) stand out in the
+        /// rack and on the bench. Once placed, the crack turns gold like the seams around it.
+        /// </summary>
+        static void AddCrack(ShardView view)
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float width = pass == 0 ? 0.13f : 0.07f;
+                var color = pass == 0 ? CrackEdge : CrackColor;
+                for (int i = 0; i < CrackPath.Length - 1; i++)
+                {
+                    var a = CrackPath[i];
+                    var b = CrackPath[i + 1];
+                    var d = b - a;
+                    float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+                    var mark = view.AddMark(SpriteFactory.Square, color, new Vector2(d.magnitude + width * 0.8f, width), angle);
+                    mark.transform.localPosition = (a + b) * 0.5f;
+                    mark.sortingOrder = view.Renderer.sortingOrder + 1 + pass;
+                }
             }
         }
 
@@ -627,6 +660,7 @@ namespace GoldenMend.Presentation
             yield return view.FlyTo(layout.Socket(socket), layout.CellSize, duration, 5);
 
             view.transform.SetParent(vesselRoot, true);
+            if (Engine.Level.Shards[shard].Cracked) view.SetMarkColor(Gold);
             HideGhost(socket);
             MarkPlaced(socket, animate: true);
             shownPlacements++;

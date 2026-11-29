@@ -205,7 +205,7 @@ namespace GoldenMend.Tests
                 var fromStart = LevelBuilder.Build(new LevelSpec
                 {
                     Name = spec.Name, Shape = spec.Shape, PileShape = spec.PileShape, Seed = spec.Seed,
-                    LockedBenchSlots = spec.LockedBenchSlots, BenchSize = spec.BenchSize,
+                    LockedBenchSlots = spec.LockedBenchSlots, BenchSize = spec.BenchSize, CrackedCount = spec.CrackedCount,
                     MinBenchPeak = spec.MinBenchPeak, MaxBenchPeak = spec.MaxBenchPeak,
                 });
 

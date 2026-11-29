@@ -23,7 +23,7 @@ HOW TO PLAY
 • Fill every gap to restore the vessel. Fill the workbench and you start again.
 
 WHY YOU'LL LOVE IT
-• 30 hand-made vessels, each one checked to be solvable.
+• 60 hand-made vessels, each one checked to be solvable, with cracked shards and locked slots as you progress.
 • Real public-domain masterpieces from the Art Institute of Chicago and The Met.
 • Relaxing to play, satisfying to master: earn up to three stars by keeping your workbench clear.
 • Hard and Very Hard vessels for when you want a real challenge, marked before you start.

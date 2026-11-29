@@ -26,6 +26,7 @@ namespace GoldenMend.Flow
     public sealed class GameFlow : MonoBehaviour
     {
         const string FirstLevelTip = "Tap a bright shard. It locks in when it touches the gold-framed piece.";
+        const string FirstCrackedTip = "Cracked shards lock in only once two of their neighbours are placed.";
 
         BoardPresenter board;
         UiRoot ui;
@@ -176,11 +177,19 @@ namespace GoldenMend.Flow
             {
                 hud.ShowTip(FirstLevelTip);
             }
+            else if (IntroducesCracks(index) && !progress.IsCompleted(index))
+            {
+                hud.ShowTip(FirstCrackedTip);
+            }
             else
             {
                 banner.Show(VesselArt.DisplayName(level.Spec), BannerDetail(index, level.Spec), difficulty: level.Spec.Difficulty);
             }
         }
+
+        /// <summary>The first level with cracked shards gets a one-line tip instead of the intro banner.</summary>
+        static bool IntroducesCracks(int index) =>
+            LevelCatalog.Spec(index).CrackedCount > 0 && (index == 0 || LevelCatalog.Spec(index - 1).CrackedCount == 0);
 
         static string BannerDetail(int index, LevelSpec spec)
         {
