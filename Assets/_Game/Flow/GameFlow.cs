@@ -41,6 +41,10 @@ namespace GoldenMend.Flow
         InterstitialPacing pacing;
         string country = "";
         ConsentPopup consentPopup;
+        DailyGift gift;
+        DailyGiftPopup giftPopup;
+        bool startupDone;
+        bool giftPostponed;
         LevelAnalytics analytics;
 
         HomeScreen home;
@@ -67,8 +71,9 @@ namespace GoldenMend.Flow
         public EconomyService Economy => economy;
 
         public void Init(BoardPresenter board, UiRoot ui, FeedbackService feedback, ProgressService progress, EconomyService economy, SettingsService settings,
-            IRewardedAds ads = null, IAnalyticsSink analytics = null, LevelPlayAds levelPlay = null, AdConsent consent = null)
+            IRewardedAds ads = null, IAnalyticsSink analytics = null, LevelPlayAds levelPlay = null, AdConsent consent = null, DailyGift gift = null)
         {
+            this.gift = gift;
             this.levelPlay = levelPlay;
             this.ads = levelPlay != null ? levelPlay : ads ?? new NoRewardedAds();
             interstitials = levelPlay != null ? (IInterstitialAds)levelPlay : new NoInterstitialAds();
@@ -105,6 +110,7 @@ namespace GoldenMend.Flow
             win = new WinSheet(ui) { Next = NextAfterWin, Home = ShowHome };
             fail = new FailPopup(ui) { Continue = ContinueRun, ContinueWithAd = ContinueWithAd, Retry = () => StartLevel(current), Home = ShowHome };
             consentPopup = new ConsentPopup(ui) { Chosen = OnConsentChosen };
+            giftPopup = new DailyGiftPopup(ui, System.Array.ConvertAll(DailyGift.Rewards, r => r.Coins), System.Array.ConvertAll(DailyGift.Rewards, r => r.Hints)) { Claim = () => ClaimGift(false), ClaimDouble = ClaimGiftWithAd, Close = PostponeGift };
             banner = new LevelBanner(ui);
 
             board.StatusShown += OnStatusShown;
@@ -131,6 +137,7 @@ namespace GoldenMend.Flow
             home.Bind(economy.Coins, Level(progress.NextLevel), progress.NextLevel, progress.CompletedCount, progress.LevelCount, progress.AllComplete);
             home.Show();
             State = FlowState.Home;
+            OfferGift();
         }
 
         void PlayFromHome()
@@ -270,6 +277,11 @@ namespace GoldenMend.Flow
         public void Back()
         {
             if (consentPopup.Visible) return; // the choice has to be made; nothing behind it to go back to
+            if (giftPopup.Visible)
+            {
+                PostponeGift();
+                return;
+            }
             switch (BackNavigation.For(State, details.Visible, settingsPopup.Visible, offer.Visible))
             {
                 case BackAction.CloseDetails: details.Hide(); break;
@@ -413,7 +425,11 @@ namespace GoldenMend.Flow
         /// </summary>
         public void StartAds()
         {
-            if (levelPlay == null || consent == null || !AdIds.Configured) return;
+            if (levelPlay == null || consent == null || !AdIds.Configured)
+            {
+                FinishStartup();
+                return;
+            }
             country = DeviceRegion.Country();
             if (consent.NeedsPrompt(country))
             {
@@ -421,6 +437,54 @@ namespace GoldenMend.Flow
                 return;
             }
             levelPlay.Initialize(consent.Personalized(country));
+            FinishStartup();
+        }
+
+        /// <summary>Launch is over (any privacy question answered): from now on the home screen may offer the daily gift.</summary>
+        void FinishStartup()
+        {
+            startupDone = true;
+            if (State == FlowState.Home) OfferGift();
+        }
+
+        // ---- Daily gift ------------------------------------------------------------------------------------------
+
+        static int Today => DailyGift.DayNumber(System.DateTime.Now);
+
+        /// <summary>Opens the daily gift on the home screen when one is waiting, unless the player put it off this session.</summary>
+        void OfferGift()
+        {
+            if (gift == null || !startupDone || giftPostponed || giftPopup.Visible || !gift.Available(Today)) return;
+            giftPopup.Bind(gift.StreakDay(Today), ads.IsReady);
+            giftPopup.Show();
+        }
+
+        void ClaimGift(bool doubled)
+        {
+            int today = Today;
+            int day = gift.StreakDay(today);
+            var reward = gift.Claim(today, doubled);
+            giftPopup.Hide();
+            if (reward == null) return;
+            analytics.DailyGiftClaimed(day, reward.Value.Coins, reward.Value.Hints, doubled);
+            feedback.Coins();
+            if (State == FlowState.Home) home.Bind(economy.Coins, Level(progress.NextLevel), progress.NextLevel, progress.CompletedCount, progress.LevelCount, progress.AllComplete);
+        }
+
+        void ClaimGiftWithAd()
+        {
+            if (!ads.IsReady)
+            {
+                ClaimGift(false);
+                return;
+            }
+            ads.Show(watched => ClaimGift(watched));
+        }
+
+        void PostponeGift()
+        {
+            giftPostponed = true;
+            giftPopup.Hide();
         }
 
         void OnConsentChosen(bool personalized)
@@ -429,6 +493,7 @@ namespace GoldenMend.Flow
             consent.Set(personalized);
             analytics.ConsentChosen(personalized);
             levelPlay.Initialize(personalized);
+            FinishStartup();
         }
 
         void SetPersonalizedAds(bool personalized)
@@ -471,6 +536,7 @@ namespace GoldenMend.Flow
             win.Hide(true);
             fail.Hide(true);
             offer.Hide(true);
+            giftPopup.Hide(true);
             board.AcceptPointerInput = true;
             hud.HideTip();
             banner.Hide();
@@ -489,6 +555,12 @@ namespace GoldenMend.Flow
         {
             banner.Hide();
             OpenSettings(false);
+        }
+
+        public void PreviewGift(int streakDay, bool adReady)
+        {
+            giftPopup.Bind(streakDay, adReady);
+            giftPopup.Show();
         }
 
         /// <summary>The win screen for the first clear of the last level: the museum is complete.</summary>

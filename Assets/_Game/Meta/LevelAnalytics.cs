@@ -109,6 +109,14 @@ namespace GoldenMend.Meta
 
         public void ConsentChosen(bool personalized) => sink.Design(personalized ? "privacy:ads:personalized" : "privacy:ads:general", 0f);
 
+        public void DailyGiftClaimed(int streakDay, int coins, int hints, bool doubled)
+        {
+            sink.Design($"daily:claim:day_{streakDay}", streakDay);
+            if (doubled) sink.Design("ad:rewarded:daily", 0f);
+            if (coins > 0) sink.Resource(true, Coins, coins, ItemReward, "daily");
+            if (hints > 0) sink.Resource(true, Hints, hints, ItemReward, "daily");
+        }
+
         public void HintBought(int coinCost)
         {
             sink.Resource(false, Coins, coinCost, ItemBooster, "hint");

@@ -87,6 +87,9 @@ namespace GoldenMend.EditorTools
 
             flow.ShowHome();
             Capture("1-home");
+            flow.PreviewGift(3, adReady: true);
+            Capture("1b-daily-gift");
+            flow.ShowHome();
             flow.ShowMuseum();
             Capture("2-museum");
             flow.ShowDetails(2);

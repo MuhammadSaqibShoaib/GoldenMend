@@ -31,7 +31,8 @@ namespace GoldenMend.Flow
             var flow = new GameObject("Game Flow").AddComponent<GameFlow>();
             flow.transform.SetParent(parent, false);
             var ads = withAds ? LevelPlayAds.Create(parent) : null;
-            flow.Init(board, ui, feedback, progress, economy, settings, new NoRewardedAds(), analytics, ads, new AdConsent(data, store));
+            flow.Init(board, ui, feedback, progress, economy, settings, new NoRewardedAds(), analytics, ads, new AdConsent(data, store),
+                new DailyGift(data, economy, store));
             return flow;
         }
     }

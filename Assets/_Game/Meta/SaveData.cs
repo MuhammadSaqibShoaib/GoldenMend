@@ -26,6 +26,10 @@ namespace GoldenMend.Meta
         /// <summary>The player's ad-personalization choice: see <see cref="AdConsent"/>. Unknown until asked or set.</summary>
         public int AdConsent;
 
+        /// <summary>The day the daily gift was last claimed (days since 2000-01-01), or -1 if never; and its streak day (1-7).</summary>
+        public int GiftLastDay = -1;
+        public int GiftStreak;
+
         public SaveData Clone()
         {
             var copy = (SaveData)MemberwiseClone();
