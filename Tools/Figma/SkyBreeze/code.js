@@ -129,7 +129,10 @@ const ICONS = {
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   haptics: '<path d="m2 8 2 2-2 2 2 2-2 2"/><path d="m22 8-2 2 2 2-2 2 2 2"/><rect width="8" height="14" x="8" y="5" rx="1"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-  play: '<path d="M6 3 20 12 6 21Z"/>'
+  play: '<path d="M6 3 20 12 6 21Z"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  ads: '<path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>'
 };
 
 function svgIcon(parent, name, x, y, size, color, weight) {
@@ -422,11 +425,11 @@ const SAKE = ["XXX", "XXX", "XAX"];
 const TEA = ["XXXXX", ".XXX.", ".XAX."];
 
 // Gameplay board (used for the gameplay screen and behind the in-game popups).
-function gameplay(s, placed) {
+function gameplay(s, placed, plateLevel, plateName) {
   icon(s, "pause", 24, 30, 76);
   const plate = glassPanel(s, 118, 30, 230, 76, 38, 0.6, "Level plate");
-  text(plate, "LEVEL 17", 0, 6, 230, "Bold", 30, P.title);
-  text(plate, "Brush Pot", 0, 42, 230, "Medium", 20, P.ink);
+  text(plate, "LEVEL " + (plateLevel || 17), 0, 6, 230, "Bold", 30, P.title);
+  text(plate, plateName || "Brush Pot", 0, 42, 230, "Medium", 20, P.ink);
   icon(s, "pull", 362, 26, 76, kit.iconAccent);
   const price = group(s, 356, 106, 88, 34, "Pull price");
   rect(price, 0, 0, 88, 34, solid(0xFFFFFF, 0.7), { radius: 17 });
@@ -466,6 +469,7 @@ function gameplay(s, placed) {
 function home(board, x, y, caption, level, name, difficulty, shape, cell, opts) {
   const s = screen(board, x, y, "Home - " + difficulty, caption);
   coinPill(s, 24, 30, 260);
+  giftButton(s, 340, 26, (opts && opts.giftDay) || 3, !(opts && opts.giftClaimed));
   icon(s, "settings", 432, 26, 84);
   text(s, "Golden Mend", 0, 110, W, "Bold", 64, P.title, { shadow: 0xFFFFFF, shadowAlpha: 0.9, shadowY: 4, shadowBlur: 0 });
   const chip = glassPanel(s, 160, 196, 220, 48, 24, 0.6, "Name chip");
@@ -474,6 +478,117 @@ function home(board, x, y, caption, level, name, difficulty, shape, cell, opts) 
   vessel(card, 230, 210, cell, shape, "teaser", opts);
   levelButton(s, difficulty, level, 110, 706);
   button(s, "Secondary", "MUSEUM", 150, 862, 240, 72, 28);
+  return s;
+}
+
+// The daily gift on the home screen: pink glass button, a red badge while a gift waits, the streak day on its edge.
+function giftButton(parent, x, y, day, waiting) {
+  const g = group(parent, x, y, 84, 104, "Daily gift button");
+  icon(g, "gift", 0, 0, 84, kit.iconAccent);
+  if (waiting) ellipse(g, 62, -6, 26, 26, solid(0xEF4A50), { name: "Badge - gift waiting", stroke: 0xFFFFFF, strokeWeight: 3 });
+  rect(g, 8, 72, 68, 28, solid(0xFFFFFF, 0.92), { radius: 14, name: "Streak tag" });
+  text(g, "Day " + day, 8, 75, 68, "SemiBold", 16, P.title, { name: "Streak day" });
+  return g;
+}
+
+// Home screen content behind a popup.
+function homeBehind(s) {
+  coinPill(s, 24, 30, 260);
+  giftButton(s, 340, 26, 3, true);
+  icon(s, "settings", 432, 26, 84);
+  text(s, "Golden Mend", 0, 110, W, "Bold", 64, P.title, { shadow: 0xFFFFFF, shadowAlpha: 0.9, shadowY: 4, shadowBlur: 0 });
+  const chip = glassPanel(s, 160, 196, 220, 48, 24, 0.6, "Name chip");
+  text(chip, "MATCHA BOWL", 0, 9, 220, "SemiBold", 22, P.ink, { tracking: 8 });
+  levelButton(s, "Normal", 31, 110, 706);
+  button(s, "Secondary", "MUSEUM", 150, 862, 240, 72, 28);
+}
+
+const GIFTS = [[20, 0], [30, 0], [0, 1], [50, 0], [60, 0], [0, 2], [120, 1]];
+
+// Daily gift popup: seven day cards on an even grid (today marked by a gold rim and glow, never scaled), claim, ad double-up.
+function dailyGift(board, x, y, claimed) {
+  const s = screen(board, x, y, claimed ? "Daily gift - claimed" : "Daily gift", claimed ? "11 Daily gift - claimed" : "10 Daily gift");
+  homeBehind(s);
+  scrim(s);
+  const day = 3;
+  const card = popup(s, 460, claimed ? 350 : 420, 250, "Daily gift", true);
+  text(card, claimed ? "Day 3 claimed.\nCome back tomorrow for day 4." : "Day 3 of 7\nCome back tomorrow for a bigger gift.", 20, 66, 420, "SemiBold", 20, P.ink, { lineHeight: 125 });
+  const cw = 50, ch = 78, gap = 6, x0 = (460 - (7 * cw + 6 * gap)) / 2;
+  const lifted = claimed ? day + 1 : day;
+  GIFTS.forEach(function (g, i) {
+    const n = i + 1, cx = x0 + i * (cw + gap), cy = 128;
+    const done = n < day || (claimed && n === day);
+    if (n === lifted) ellipse(card, cx - 16, cy - 14, cw + 32, ch + 28, [{ type: "GRADIENT_RADIAL", gradientTransform: [[1, 0, 0], [0, 1, 0]], gradientStops: [{ position: 0, color: rgba(0xFFD54A, 0.55) }, { position: 1, color: rgba(0xFFD54A, 0) }] }], { name: "Today glow" });
+    const c = group(card, cx, cy, cw, ch, "Day " + n);
+    rect(c, 0, 0, cw, ch, solid(0xFFFFFF, 0.7), { radius: 12, stroke: n === lifted ? P.gold : 0xFFFFFF, strokeWeight: n === lifted ? 3 : 1.5, name: "Card" });
+    text(c, "Day " + n, 0, 5, cw, "Medium", 12, n === lifted ? P.title : P.ink, { opacity: done ? 0.5 : 0.8 });
+    if (done) {
+      ellipse(c, 12, 25, 26, 26, solid(0x34C759), { name: "Claimed" });
+      svgIcon(c, "check", 17, 30, 16, 0xFFFFFF, 3.4);
+    } else if (g[0] > 0 && g[1] > 0) {
+      ellipse(c, 10, 24, 20, 20, vgrad([[0, 0xFFE27A], [1, P.goldDeep]]), { name: "Coin", stroke: 0xE08A00, strokeWeight: 1.5 });
+      svgIcon(c, "hint", 23, 32, 17, 0x3F8CFF, 2.6);
+    } else if (g[0] > 0) {
+      ellipse(c, 13, 25, 24, 24, vgrad([[0, 0xFFE27A], [1, P.goldDeep]]), { name: "Coin", stroke: 0xE08A00, strokeWeight: 1.5 });
+    } else {
+      svgIcon(c, "hint", 13, 25, 24, 0x3F8CFF, 2.6);
+    }
+    const amount = g[0] > 0 && g[1] > 0 ? g[0] + "+" + g[1] : g[0] > 0 ? "" + g[0] : "x" + g[1];
+    text(c, amount, 0, 56, cw, "Bold", 14, P.title, { opacity: done ? 0.5 : 1 });
+  });
+  if (claimed) {
+    const b = button(card, "Confirm", "SEE YOU TOMORROW", 70, 234, 320, 76, 28);
+    b.opacity = 0.45;
+  } else {
+    button(card, "Confirm", "CLAIM", 70, 234, 320, 76, 34);
+    button(card, "Secondary", "X2 WITH AN AD", 70, 324, 320, 60, 26);
+  }
+  return s;
+}
+
+// Asked once, before any ad, in the EEA, UK and Switzerland: two equal choices, no close button.
+function aboutAds(board, x, y) {
+  const s = screen(board, x, y, "About ads", "12 About ads (EU consent)");
+  homeBehind(s);
+  scrim(s);
+  const card = popup(s, 460, 420, 260, "About ads", false);
+  text(card, "Golden Mend is free and shows a few ads.\nMay our ad partners use data from this\ndevice to show ads that suit you better?", 20, 66, 420, "SemiBold", 20, P.ink, { lineHeight: 125 });
+  text(card, "Either way you get the same game.\nYou can change this any time in Settings.", 20, 166, 420, "Medium", 16, P.ink, { opacity: 0.7, lineHeight: 125 });
+  button(card, "Confirm", "PERSONALIZED ADS", 50, 232, 360, 80, 28);
+  button(card, "Secondary", "GENERAL ADS ONLY", 50, 326, 360, 70, 26);
+  return s;
+}
+
+// The first win on the last vessel: the museum is complete, and more vessels are on the way.
+function museumComplete(board, x, y) {
+  const s = screen(board, x, y, "Museum complete", "13 Museum complete");
+  ellipse(s, 20, 150, 500, 500, [{ type: "GRADIENT_RADIAL", gradientTransform: [[1, 0, 0], [0, 1, 0]], gradientStops: [{ position: 0, color: rgba(0xFFF3B0, 0.85) }, { position: 1, color: rgba(0xFFF3B0, 0) }] }], { name: "Glow" });
+  text(s, "Museum complete!", 0, 66, W, "Bold", 54, P.title, { shadow: 0xFFFFFF, shadowAlpha: 0.95, shadowY: 4, shadowBlur: 0 });
+  stars(s, W / 2, 180, 84, 3);
+  vessel(s, W / 2, 410, 40, OFFERING, "restored", { top: 0x6B6A75, bottom: 0x2A2A33 });
+  text(s, "Every vessel restored. New ones arrive soon.", 0, 570, W, "SemiBold", 24, P.ink);
+  const reward = glassPanel(s, 190, 610, 160, 56, 28, 0.7, "Reward");
+  ellipse(reward, 10, 8, 40, 40, vgrad([[0, 0xFFE27A], [1, P.goldDeep]]));
+  text(reward, "+120", 56, 9, 92, "Bold", 30, P.ink);
+  const stats = glassPanel(s, 50, 682, 440, 70, 24, 0.55, "Stats");
+  text(stats, "Busiest workbench 4  -  best possible 4", 0, 8, 440, "SemiBold", 20, P.ink);
+  text(stats, "Time 3:05", 0, 36, 440, "Medium", 18, P.ink, { opacity: 0.75 });
+  button(s, "Primary", "MUSEUM", 110, 800, 320, 98, 38);
+  text(s, "Home", 0, 912, W, "SemiBold", 22, P.ink, { opacity: 0.7 });
+  return s;
+}
+
+// Level 31 introduces cracked shards: a one-time tip, and a crack drawn across each cracked shard (gold once placed).
+function crackedShards(board, x, y) {
+  const s = screen(board, x, y, "Cracked shards", "14 Cracked shards (level 31)");
+  gameplay(s, null, 31, "Matcha Bowl");
+  text(s, "Cracked shards lock in only once two\nof their neighbours are placed.", 0, 116, W, "SemiBold", 20, P.title, { lineHeight: 125, shadow: 0xFFFFFF, shadowAlpha: 0.9, shadowY: 2, shadowBlur: 0 });
+  const rack = s.findOne(function (n) { return n.name === "Rack"; });
+  const crack = '<svg xmlns="http://www.w3.org/2000/svg" width="66" height="56" viewBox="0 0 66 56"><polyline points="61,5 40,23 30,16 6,50" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><polyline points="61,5 40,23 30,16 6,50" fill="none" stroke="#1A2450" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const n = figma.createNodeFromSvg(crack);
+  n.name = "Crack (cracked shard)";
+  rack.appendChild(n);
+  n.x = 16 + 2 * 72; n.y = 14;
   return s;
 }
 
@@ -566,16 +681,17 @@ function benchFull(board, x, y) {
   const s = screen(board, x, y, "Workbench full", "07 Workbench full");
   gameplay(s);
   scrim(s);
-  const card = popup(s, 480, 560, 220, "Bench full!", false);
+  const card = popup(s, 480, 640, 200, "Bench full!", false);
   text(card, "No free slot for that shard.\nAdd two more and keep going?", 30, 70, 420, "SemiBold", 26, P.ink, { lineHeight: 130 });
   const cont = offerButton(card, "Confirm", "CONTINUE", 40, 170, 400, 110, 40);
   const pill = group(cont, 250, 28, 124, 54, "Price");
   rect(pill, 0, 0, 124, 54, solid(0x000000, 0.18), { radius: 27 });
   ellipse(pill, 8, 9, 36, 36, vgrad([[0, 0xFFE27A], [1, P.goldDeep]]));
   text(pill, "60", 46, 8, 70, "Bold", 30, 0xFFFFFF);
-  text(card, "Adds 2 workbench slots - once per try", 0, 300, 480, "Medium", 20, P.ink, { opacity: 0.75 });
-  button(card, "Secondary", "RETRY", 40, 360, 190, 86, 30);
-  button(card, "Secondary", "HOME", 250, 360, 190, 86, 30);
+  button(card, "Secondary", "WATCH AN AD", 40, 296, 400, 76, 30);
+  text(card, "Adds 2 workbench slots - once per try", 0, 390, 480, "Medium", 20, P.ink, { opacity: 0.75 });
+  button(card, "Secondary", "RETRY", 40, 440, 190, 86, 30);
+  button(card, "Secondary", "HOME", 250, 440, 190, 86, 30);
   return s;
 }
 
@@ -601,16 +717,16 @@ function settings(board, x, y) {
   const s = screen(board, x, y, "Settings", "09 Settings");
   gameplay(s);
   scrim(s);
-  const card = popup(s, 480, 600, 180, "Settings", true);
-  [["sound", "Sound", true], ["music", "Music", true], ["haptics", "Haptics", false]].forEach(function (r, i) {
+  const card = popup(s, 480, 716, 130, "Settings", true);
+  [["sound", "Sound", true], ["music", "Music", true], ["haptics", "Haptics", false], ["ads", "Personal ads", true]].forEach(function (r, i) {
     const row = glassPanel(card, 30, 74 + i * 116, 420, 100, 26, 0.55, "Row " + r[1]);
     icon(row, r[0], 14, 12, 76);
-    text(row, r[1], 106, 26, 180, "Bold", 34, P.ink, { align: "LEFT" });
+    text(row, r[1], 106, 26, 190, "Bold", r[1].length > 8 ? 28 : 34, P.ink, { align: "LEFT" });
     const track = rect(row, 296, 26, 104, 52, r[2] ? vgrad([[0, 0x7BE38E], [1, 0x2FB34E]]) : solid(0xB9CCEB), { radius: 26, name: "Switch", effects: [inner(0x000000, 0.12, 2, 4)] });
     ellipse(row, r[2] ? 350 : 300, 30, 44, 44, solid(0xFFFFFF), { name: "Knob", effects: [shadow(0x1C3A78, 0.3, 2, 4)] });
   });
-  text(card, "Golden Mend 0.1.0", 0, 430, 480, "Medium", 18, P.ink, { opacity: 0.55 });
-  button(card, "Primary", "DONE", 100, 476, 280, 92, 36);
+  text(card, "Golden Mend 0.1.0", 0, 546, 480, "Medium", 18, P.ink, { opacity: 0.55 });
+  button(card, "Primary", "DONE", 100, 592, 280, 92, 36);
   return s;
 }
 
@@ -633,14 +749,14 @@ async function main() {
   buildKit(page);
 
   const board = figma.createFrame();
-  board.name = "Sky Breeze screens"; board.x = 0; board.y = 780; board.resize(3640, 2340); board.cornerRadius = 32;
+  board.name = "Sky Breeze screens"; board.x = 0; board.y = 780; board.resize(3640, 3400); board.cornerRadius = 32;
   board.fills = solid(0xF3F6FB);
   page.appendChild(board);
   text(board, "Sky Breeze - all screens", 48, 36, 2000, "Bold", 48, P.title, { align: "LEFT" });
   text(board, "The Level button replaces Play: orange = normal, ruby with a Hard tab = hard, deep violet with a Very Hard tab = very hard. No 'levels left' counts anywhere; the museum shows only reached vessels.", 48, 100, 3400, "Medium", 22, P.ink, { align: "LEFT" });
 
   const col = function (i) { return 48 + i * 600; };
-  const row1 = 200, row2 = 1260;
+  const row1 = 200, row2 = 1260, row3 = 2320;
   const jobs = [
     ["01 Home", function () { home(board, col(0), row1, "01 Home - normal level", 17, "Brush Pot", "Normal", BRUSH, 44, { lit: ["0,2", "1,1", "1,2", "2,0"], glint: "3,3", hop: "4,1" }); }],
     ["01b Home - hard", function () { home(board, col(1), row1, "01b Home - hard level", 18, "Storage Jar", "Hard", STORAGE, 52, { lit: ["0,2", "1,1", "1,2", "2,0"], glint: "2,4", hop: "3,1" }); }],
@@ -652,7 +768,12 @@ async function main() {
     ["06 Level complete", function () { levelComplete(board, col(1), row2); }],
     ["07 Workbench full", function () { benchFull(board, col(2), row2); }],
     ["08 Hint offer", function () { hintOffer(board, col(3), row2); }],
-    ["09 Settings", function () { settings(board, col(4), row2); }]
+    ["09 Settings", function () { settings(board, col(4), row2); }],
+    ["10 Daily gift", function () { dailyGift(board, col(0), row3, false); }],
+    ["11 Daily gift - claimed", function () { dailyGift(board, col(1), row3, true); }],
+    ["12 About ads", function () { aboutAds(board, col(2), row3); }],
+    ["13 Museum complete", function () { museumComplete(board, col(3), row3); }],
+    ["14 Cracked shards", function () { crackedShards(board, col(4), row3); }]
   ];
   const errors = [];
   jobs.forEach(function (job) {
