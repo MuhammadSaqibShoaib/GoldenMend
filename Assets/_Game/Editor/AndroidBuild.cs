@@ -66,8 +66,13 @@ namespace GoldenMend.EditorTools
         static void ApplySplashScreen()
         {
             var importer = AssetImporter.GetAtPath(StudioLogoPath) as TextureImporter;
-            if (importer != null && (importer.textureType != TextureImporterType.Sprite || importer.mipmapEnabled))
+            // Unity sizes splash logos from the sprite's size in units; at 300 pixels per unit the full lockup, wordmark
+            // included, fits a phone in portrait with room to spare.
+            const float LogoPixelsPerUnit = 300f;
+            if (importer != null && (importer.textureType != TextureImporterType.Sprite || importer.mipmapEnabled
+                || !Mathf.Approximately(importer.spritePixelsPerUnit, LogoPixelsPerUnit)))
             {
+                importer.spritePixelsPerUnit = LogoPixelsPerUnit;
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
                 importer.mipmapEnabled = false;
