@@ -20,6 +20,7 @@ namespace GoldenMend.EditorTools
         public const string ClassicPackageId = "com.tenseigames.goldenmend.classic";
         const string ClassicOutputPath = "Builds/Android/GoldenMend-Classic.apk";
         public const string IconPath = "Assets/_Game/Content/Icon/AppIcon.png";
+        public const string StudioLogoPath = "Assets/_Game/Content/Branding/NavmeshStudio.png";
         const string OutputPath = "Builds/Android/GoldenMend.apk";
 
         [MenuItem("Golden Mend/Apply Player Settings")]
@@ -36,7 +37,7 @@ namespace GoldenMend.EditorTools
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
-            PlayerSettings.SplashScreen.backgroundColor = new Color(0.11f, 0.095f, 0.085f);
+            ApplySplashScreen();
 
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
             if (icon != null)
@@ -56,6 +57,36 @@ namespace GoldenMend.EditorTools
                 Debug.LogWarning($"Golden Mend: no app icon at {IconPath}; using the default icon.");
             }
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// The launch splash: the Navmesh Studio logo alone on white, fading in with a gentle zoom. Unity 6 lets any
+        /// plan turn the "Made with Unity" logo off, so it is.
+        /// </summary>
+        static void ApplySplashScreen()
+        {
+            var importer = AssetImporter.GetAtPath(StudioLogoPath) as TextureImporter;
+            if (importer != null && (importer.textureType != TextureImporterType.Sprite || importer.mipmapEnabled))
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+            var logo = AssetDatabase.LoadAssetAtPath<Sprite>(StudioLogoPath);
+
+            PlayerSettings.SplashScreen.show = true;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
+            PlayerSettings.SplashScreen.drawMode = PlayerSettings.SplashScreen.DrawMode.AllSequential;
+            PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Dolly;
+            PlayerSettings.SplashScreen.backgroundColor = Color.white;
+            PlayerSettings.SplashScreen.overlayOpacity = 0f;
+            PlayerSettings.SplashScreen.logos = logo != null
+                ? new[] { PlayerSettings.SplashScreenLogo.Create(2f, logo) }
+                : new PlayerSettings.SplashScreenLogo[0];
+            if (logo == null) Debug.LogWarning($"Golden Mend: no studio logo at {StudioLogoPath}; the splash is blank.");
         }
 
         /// <summary>
