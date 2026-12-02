@@ -101,7 +101,8 @@ namespace GoldenMend.Presentation.UI
             badge = B.Image("Badge", rect, T.Circle, T.Danger, Anchor.TopRight, new Vector2(8f, 8f), new Vector2(36f, 36f)).gameObject;
             B.Image("Dot", badge.transform, T.Circle, Color.white, Anchor.Center, Vector2.zero, new Vector2(12f, 12f));
 
-            var tag = B.Pill("Streak", Root, T.Chip, null, Color.clear, "Day 1", T.Title, 26, Anchor.TopRight, new Vector2(-196f, -176f), new Vector2(100f, 40f));
+            // The streak tag sits on the button's bottom edge, so it reads as part of the button and stays clear of the title.
+            var tag = B.Pill("Streak", Root, T.Paper, null, Color.clear, "Day 1", T.Title, 26, Anchor.TopRight, new Vector2(-196f, -148f), new Vector2(100f, 40f));
             dayLabel = tag;
             return rect;
         }
